@@ -184,6 +184,11 @@ MISLABELLED_BUS_STOP_IDS = {
     "IT::StopPlace:TRX": "Treviso Centrale",
 }
 
+# Source trips cut short: 1014-9962--1-1-1-1 jumps from Ercolano BUS to Milano
+# Centrale with Napoli and every other stop missing, which made a 98 km/h coach.
+# The complete variant (--2-1-2-1) is published too, so these are just dropped.
+TRUNCATED_SOURCE_TRIPS = {"IT::ServiceJourney:1014-9962--1-1-1-1"}
+
 # Fastest plausible average speed for a coach leg, stops included (km/h).
 # Rail legs run at 65+ km/h, real ItaloBus legs peak at 45, so anything above
 # this means a train was mistakenly split into a coach leg.
@@ -697,6 +702,8 @@ def post_process(gtfs_raw_zip: Path, metadata: ItaloMetadata, publication_timest
         # Sort chronologically by arrival or departure time
         sorted_stops = sorted(st_list, key=lambda x: x["arrival_time"] or x["departure_time"])
         orig_trip = trips_by_id[tid]
+        if tid in TRUNCATED_SOURCE_TRIPS:
+            continue
 
         has_bus = any(s["stop_id"] in pure_bus_stop_ids for s in sorted_stops)
         has_rail = any(s["stop_id"] not in pure_bus_stop_ids for s in sorted_stops)
